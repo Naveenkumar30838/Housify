@@ -112,16 +112,11 @@
         <div class="bg-white p-6 rounded-lg shadow-md">
           <!-- Listing Image -->
           <img src="<%= listing.IMAGE_URL %>" alt="Listing Image" class="h-48 w-full object-cover rounded mb-4">
-          <!-- Name and Delete Button Row -->
+          <!-- Name -->
           <div class="flex items-center justify-between mb-2">
             <h3 class="text-xl font-semibold text-blue-600 hover:underline">
               <a href="/listing/<%= listing.ID %>"><%= listing.NAME %></a>
             </h3>
-            <form action="/listing/<%= listing.ID %>?_method=DELETE" method="POST">
-              <button class="text-red-500 hover:text-red-700" title="Delete Listing">
-                🗑️
-              </button>
-            </form>
           </div>
   
           <!-- Description -->

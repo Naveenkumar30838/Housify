@@ -104,7 +104,7 @@ app.get('/filter', (req, res) => {
   }
 
   // Filter properties by selected city, keyword, and price range
-  let properties = allProperties;
+  let properties = [...allProperties];
   
   if (selectedCity) {
     properties = properties.filter(p => p.CITY.toLowerCase() === selectedCity.toLowerCase());

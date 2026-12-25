@@ -216,7 +216,7 @@
           minSlider.value = Math.min(minInput.value, maxSlider.value - 1000);
         }
         if (maxInput.value !== '') {
-          maxSlider.value = Math.max(maxInput.value, minSlider.value + 1000);
+          maxSlider.value = Math.max(maxInput.value, parseInt(minSlider.value) + 1000);
         }
         updateSliderTrack();
       }
@@ -248,7 +248,7 @@
       updateInputs();
 
       // Handle form submission to include empty values
-      document.querySelector('form').addEventListener('submit', function (e) {
+      document.querySelector('form[action="/filter"]').addEventListener('submit', function (e) {
         // If min/max inputs are empty, don't include them in the form submission
         if (minInput.value === '' || minInput.value === '0') {
           minInput.removeAttribute('name');

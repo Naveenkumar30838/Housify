@@ -1,7 +1,7 @@
 const express = require("express");
 const router = express.Router();
 const userController = require("../controllers/userController");
-const { getUserFromSession } = require("../middleware/auth").default;
+const { getUserFromSession } = require("../middleware/auth");
 
 // Apply getUserFromSession middleware to all routes
 router.use(getUserFromSession);

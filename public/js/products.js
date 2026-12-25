@@ -12,7 +12,7 @@ class ProductCatalog {
     await this.loadCategories();
     await this.loadProducts();
     this.setupEventListeners();
-    this.loadCart();
+    await this.loadCart();
     this.updateCartUI();
   }
 
@@ -230,7 +230,7 @@ class ProductCatalog {
       const data = await response.json();
       
       if (data.success) {
-        this.loadCart();
+        await this.loadCart();
         this.updateCartUI();
         this.showNotification('Product added to cart!', 'success');
       } else {
@@ -292,7 +292,7 @@ class ProductCatalog {
       const data = await response.json();
       
       if (data.success) {
-        this.loadCart();
+        await this.loadCart();
         this.updateCartUI();
         this.showNotification('Product removed from cart', 'success');
       }

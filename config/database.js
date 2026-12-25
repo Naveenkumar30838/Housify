@@ -3,31 +3,18 @@ const mongoose = require("mongoose");
 require("dotenv").config();
 
 // ------------------- MYSQL Database Connection ---------
-// const connection = mysql.createConnection({
-//   host: "localhost", // Replace with your database host
-//   user: "root", // Replace with your database username
-//   password: process.env.SQLPASSWORD, // Replace with your database password
-//   database: "Housify", // Replace with your database name
-// });
+const connection = mysql.createPool({
+  host: process.env.SQL_HOST || "localhost",
+  port: Number(process.env.SQL_PORT) || 3306,
+  user: process.env.SQL_USER || "root",
+  password: process.env.SQL_PASSWORD || process.env.SQLPASSWORD,
+  database: process.env.SQL_DATABASE || "Housify",
+}).promise();
 
-// connection.connect((err) => {
-//   if (err) {
-//     console.error("Error connecting to the database:", err.message);
-//     return;
-//   }
-//   console.log("Connected to the SQL database.");
-// });
-
-// const queryDatabase = (query, params = []) => {
-//   return new Promise((resolve, reject) => {
-//     connection.query(query, params, (err, result) => {
-//       if (err) {
-//         return reject(err);
-//       }
-//       return resolve(result);
-//     });
-//   });
-// };
+const queryDatabase = async (query, params = []) => {
+  const [result] = await connection.execute(query, params);
+  return result;
+};
 
 // Connect to MongoDB
 const connectMongoDB = async () => {
@@ -40,7 +27,7 @@ const connectMongoDB = async () => {
 };
 
 module.exports = {
-  // connection,
-  // queryDatabase,
+  connection,
+  queryDatabase,
   connectMongoDB,
 };

@@ -1,17 +1,16 @@
-// Used to Generate Url of house Images and save them in a ImageUrl.json file , for running this file via node add this key in the package.json file, "type": "module"
-
-import { createClient } from 'pexels';
-import dotenv from 'dotenv';
-import fs from 'fs';
+// Generate house image URLs and save them in ImageUrl.json
+const { createClient } = require('pexels');
+require('dotenv').config();
+const fs = require('fs');
 const client = createClient(process.env.API_KEY);
 const query = 'house';
 
 async function searchPhotos() {
     try {
-        const response = await client.photos.search({ query, per_page: 232320 });
+        const response = await client.photos.search({ query, per_page: 80 });
         const arr =[]
         for (const photo of response.photos){
-            arr.push(photo.url)
+            arr.push(photo.src.large)
         }
         
         fs.writeFileSync('ImageUrl.json', JSON.stringify(arr, null, 2));

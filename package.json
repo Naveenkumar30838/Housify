@@ -5,7 +5,7 @@
   "main": "index.js",
   "scripts": {
     "test": "Na",
-    "start": "node Index.js"
+    "start": "node index.js"
   },
   "repository": {
     "type": "git",

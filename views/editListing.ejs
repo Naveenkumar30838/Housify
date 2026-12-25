@@ -16,8 +16,7 @@
     <div class="bg-white rounded-xl shadow-lg p-8">
       <h1 class="text-3xl font-bold mb-6">Edit Listing</h1>
       
-      <form action="/listing/<%= listing.ID %>" method="POST" class="space-y-6">
-        <input type="hidden" name="_method" value="PUT">
+      <form action="/listing/<%= listing.ID %>?_method=PUT" method="POST" class="space-y-6">
         
         <!-- Property Name -->
         <div>

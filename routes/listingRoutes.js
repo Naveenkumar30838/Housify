@@ -1,7 +1,7 @@
 const express = require("express");
 const router = express.Router();
 const listingController = require("../controllers/listingController");
-const { getUserFromSession, checkAuth } = require("../middleware/auth").default;
+const { getUserFromSession, checkAuth } = require("../middleware/auth");
 const upload = require("../config/multer");
 const reviewController = require("../controllers/reviewController");
 
@@ -15,12 +15,12 @@ router.get("/:id", listingController.getListingById);
 
 // POST routes
 router.post("/:id/review", checkAuth, reviewController.createReview);
-router.post("/", upload.single("image"), listingController.createListing);
+router.post("/", checkAuth, upload.single("image"), listingController.createListing);
 
 // PUT routes
 router.put("/:id", checkAuth, listingController.updateListing);
 
 // DELETE routes
-router.delete("/:id", listingController.deleteListing);
+router.delete("/:id", checkAuth, listingController.deleteListing);
 
 module.exports = router;

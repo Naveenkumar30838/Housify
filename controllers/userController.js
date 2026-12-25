@@ -14,6 +14,7 @@ const userController = {
       const query = "SELECT NAME ,EMAIL , PHONE , INCOME FROM USER where USER_ID= ?";
       // Finding the User's data
       const profile = await queryDatabase(query, [userId]);
+      if (!profile.length) return res.status(404).send("User not found");
 
       // Finding the listings which are not booked
       const unbookedListingQuery =
@@ -46,6 +47,7 @@ const userController = {
       const query = "SELECT NAME ,EMAIL , PHONE , INCOME FROM USER where USER_ID= ?";
       // Finding the User's data
       const profile = await queryDatabase(query, [userId]);
+      if (!profile.length) return res.status(404).send("User not found");
 
       // Finding the listings which are not booked
       const unbookedListingQuery =

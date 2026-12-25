@@ -22,6 +22,10 @@ const listingController = {
         "SELECT LISTING.USER_ID ,LISTING.ID, LISTING.NAME ,LISTING.IMAGE_URL, LISTING.DESCRIPTION , LISTING.STREET , LISTING.CITY , LISTING.STATE, LISTING.PINCODE , LISTING.PRICEPERMONTH , LISTING.DISCOUNT , LISTING.SIZE , LISTING.RATING,LISTING.AVAILABILITY , USER.NAME AS OWNERNAME, USER.EMAIL , USER.PHONE , USER.INCOME FROM LISTING INNER JOIN USER ON LISTING.USER_ID = USER.USER_ID WHERE LISTING.ID = ?";
       const listingDetails = (await queryDatabase(listingDetailsQuery, [id]))[0];
 
+      if (!listingDetails) {
+        return res.status(404).send("Listing not found");
+      }
+
       // fetch reviews for this listing
       const reviewsQuery = `SELECT R.ID, R.RATING, R.COMMENT, R.CREATED_AT, U.NAME AS REVIEWER_NAME, U.USER_ID AS REVIEWER_ID
                             FROM REVIEW R INNER JOIN USER U ON U.USER_ID = R.USER_ID
@@ -42,9 +46,8 @@ const listingController = {
       if (listingDetails.AVAILABILITY == 0) {
         // BOOKED
         const bookingUserDetailsQuery =
-          "SELECT * FROM USER WHERE USER_ID = (SELECT USER_ID FROM BOOKING WHERE LISTING_ID = ?) ";
+          "SELECT U.USER_ID, U.NAME FROM USER U JOIN BOOKING B ON U.USER_ID = B.USER_ID WHERE B.LISTING_ID = ? ORDER BY B.START_DATE DESC LIMIT 1";
         const bookingUser = (await queryDatabase(bookingUserDetailsQuery, [id]))[0];
-        console.log(bookingUser);
         res.render("listings", { user: req.user, listing: listingDetails, bookingUser, reviews, canReview });
       } else {
         res.render("listings", { user: req.user, listing: listingDetails, reviews, canReview });
@@ -76,6 +79,7 @@ const listingController = {
       } = req.body;
       
       // Use the Cloudinary image URL from req.file.path
+      if (!req.file) return res.status(400).send("Image required");
       const Image_URL = req.file.path;  // <-- this is the Cloudinary URL
       const id = uuidv4();
       
@@ -93,7 +97,7 @@ const listingController = {
         state,
         pincode,
         pricePerMonth,
-        discount,
+        discount || 0,
         size,
         1,
       ]);
@@ -182,7 +186,7 @@ const listingController = {
         PRICEPERMONTH = ?, 
         DISCOUNT = ?, 
         SIZE = ?, 
-        AVAILABILITY = ?
+        AVAILABILITY = IF(EXISTS (SELECT 1 FROM BOOKING WHERE LISTING_ID = LISTING.ID), FALSE, ?)
         WHERE ID = ?`;
 
       await queryDatabase(updateQuery, [
@@ -193,7 +197,7 @@ const listingController = {
         state,
         pincode,
         pricePerMonth,
-        discount,
+        discount || 0,
         size,
         availability === 'true' ? 1 : 0,
         id
@@ -210,11 +214,15 @@ const listingController = {
   deleteListing: async (req, res) => {
     try {
       const { id } = req.params;
-      // verify if the original owner is deleting the listing or some other
-      // remove that listing from case : listing is booked ()
-      // await queryDatabase('DELETE FROM LISTING WHERE ID = ?' , [id]);
+      const result = await queryDatabase(
+        "DELETE FROM LISTING WHERE ID = ? AND USER_ID = ? AND NOT EXISTS (SELECT 1 FROM BOOKING WHERE LISTING_ID = ?)",
+        [id, req.session.userId, id]
+      );
+      if (!result.affectedRows) {
+        return res.status(403).send("You can only delete your own unbooked listings");
+      }
       res.render("alert.ejs", {
-        message: "Deleting Listing SuccessFully ",
+        message: "Listing deleted successfully",
         url: `/dashboard/${req.session.userId}`,
       });
     } catch (error) {

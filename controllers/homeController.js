@@ -1,21 +1,21 @@
-// const { queryDatabase } = require("../config/database");
+const { queryDatabase } = require("../config/database");
 
 const homeController = {
   // GET /
   getHome: async (req, res) => {
     try {
-      // get all locations
-      // const getLocationQuery = "select distinct(city) from listing limit 50";
-      // const getPropertyQuery =
-      //   "SELECT IMAGE_URL,ID , NAME,CITY , STATE , PRICEPERMONTH,RATING FROM LISTING ORDER BY ID DESC LIMIT 50";
-      // const locations = await queryDatabase(getLocationQuery, []);
-      // const properties = await queryDatabase(getPropertyQuery, []);
-
-      // Render with empty data for frontend-only mode
+      let locations = [];
+      let properties = [];
+      if (process.env.SQL_DATABASE || process.env.SQL_HOST || process.env.SQLPASSWORD || process.env.SQL_PASSWORD) {
+        locations = await queryDatabase("SELECT DISTINCT CITY AS city FROM LISTING LIMIT 50");
+        properties = await queryDatabase(
+          "SELECT IMAGE_URL, ID, NAME, CITY, STATE, PRICEPERMONTH, RATING FROM LISTING ORDER BY ID DESC LIMIT 50"
+        );
+      }
       res.render("index", {
         user: req.user,
-        locations: [],
-        properties: [],
+        locations,
+        properties,
       });
     } catch (error) {
       console.error("Error in getHome:", error);
@@ -40,7 +40,7 @@ const homeController = {
       }
 
       // Get all locations
-      let getLocationQuery = "select distinct(city) from listing limit 50";
+      let getLocationQuery = "SELECT DISTINCT CITY AS city FROM LISTING LIMIT 50";
       let locations = await queryDatabase(getLocationQuery, []);
       let properties = [];
 
@@ -54,7 +54,6 @@ const homeController = {
       if (city && city !== "") {
         whereConditions.push("CITY = ?");
         queryParams.push(city);
-        locations = [{ city: city }];
       }
 
       // Add price range filters
@@ -97,7 +96,7 @@ const homeController = {
   // GET /search
   searchProperties: async (req, res) => {
     try {
-      const { query, minPrice, maxPrice } = req.query;
+      const { query = "", minPrice, maxPrice } = req.query;
 
       // Build the base query for search
       let searchQuery =
@@ -118,7 +117,7 @@ const homeController = {
       const listingDetails = await queryDatabase(searchQuery, queryParams);
 
       // Get all locations
-      const getLocationQuery = "select distinct(city) from listing limit 50";
+      const getLocationQuery = "SELECT DISTINCT CITY AS city FROM LISTING LIMIT 50";
       const locations = await queryDatabase(getLocationQuery, []);
 
       res.render("index", {

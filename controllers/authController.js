@@ -1,6 +1,25 @@
 const { queryDatabase } = require("../config/database");
-const Session = require("../models/Session");
+const crypto = require("crypto");
+const { promisify } = require("util");
+const scrypt = promisify(crypto.scrypt);
 const { v4: uuidv4 } = require("uuid");
+
+const hashPassword = async (password, salt = crypto.randomBytes(16).toString("hex")) => {
+  const hash = await scrypt(password, salt, 32, { N: 131072, maxmem: 256 * 1024 * 1024 });
+  return ["scrypt", salt, hash.toString("hex")].join("$");
+};
+
+const startSession = (req, res, user) => {
+  const cart = req.session.cart;
+  req.session.regenerate((err) => {
+    if (err) return res.status(500).send("Error starting session");
+    req.session.userId = user.USER_ID;
+    req.session.name = user.NAME;
+    req.session.email = user.EMAIL;
+    req.session.cart = cart;
+    res.redirect("/");
+  });
+};
 
 const authController = {
   // GET /signup
@@ -16,28 +35,29 @@ const authController = {
   // POST /login
   postLogin: async (req, res) => {
     try {
-      let { email, password } = req.body;
-      const query = `SELECT * FROM USER WHERE EMAIL=? AND PASSWORD=? `;
-      const result = await queryDatabase(query, [email, password]);
-      
-      if (result === undefined || result.length == 0) {
-        res.render("alert.ejs", { url: "/login", message: "Invalid user" });
-      } else {
-        const user = result[0];
-        req.session.userId = user.USER_ID; // Store user ID in the session
-        req.session.name = user.NAME; // Store user name in the session
-        req.session.email = user.EMAIL; // Store user email in the session
-        console.log(req.session.userId);
-
-        const session = new Session({
-          userId: user.USER_ID,
-          sessionId: req.sessionID,
-          name: user.NAME, // Add user name to session data
-          email: user.EMAIL, // Add user email to session data
-        });
-        await session.save();
-        res.redirect("/");
+      const { email, password } = req.body || {};
+      if (typeof email !== "string" || typeof password !== "string" || !password) {
+        return res.status(400).send("Email and password required");
       }
+      const query = "SELECT USER_ID, NAME, EMAIL, PASSWORD FROM USER WHERE EMAIL = ?";
+      const [user] = await queryDatabase(query, [email]);
+      const hashed = user && /^scrypt\$[a-f0-9]{32}\$[a-f0-9]{64}$/.test(user.PASSWORD);
+      if (user && !hashed && user.PASSWORD.length > 50) {
+        return res.render("alert.ejs", { url: "/login", message: "Invalid user" });
+      }
+      const candidate = hashed ? await hashPassword(password, user.PASSWORD.split("$")[1]) : password;
+
+      if (!user || Buffer.byteLength(candidate) !== Buffer.byteLength(user.PASSWORD) ||
+          !crypto.timingSafeEqual(Buffer.from(candidate), Buffer.from(user.PASSWORD))) {
+        return res.render("alert.ejs", { url: "/login", message: "Invalid user" });
+      }
+
+      if (!hashed) {
+        await queryDatabase("UPDATE USER SET PASSWORD = ? WHERE USER_ID = ?", [
+          await hashPassword(password), user.USER_ID,
+        ]);
+      }
+      startSession(req, res, user);
     } catch (error) {
       console.error("Error in postLogin:", error);
       res.status(500).send("Internal Server Error");
@@ -47,8 +67,11 @@ const authController = {
   // POST /signup
   postSignup: async (req, res) => {
     try {
-      const { name, email, password, phone, income } = req.body;
-      
+      const { name, email, password, phone, income } = req.body || {};
+      if (typeof name !== "string" || !name || typeof email !== "string" || !email || typeof password !== "string" || !password) {
+        return res.status(400).send("Name, email and password required");
+      }
+
       const query = `SELECT count(USER_ID) FROM USER WHERE EMAIL=?`;
       const resp = await queryDatabase(query, [email]);
 
@@ -68,25 +91,12 @@ const authController = {
           userId,
           name,
           email,
-          password,
+          await hashPassword(password),
           phone || null,
           formattedIncome,
         ]);
 
-        // Store session data
-        req.session.userId = userId;
-        req.session.name = name;
-        req.session.email = email;
-        
-        // Saving the Session in mongoDb
-        const sessionEntry = new Session({
-          userId,
-          sessionId: req.sessionID,
-          name,
-          email,
-        });
-        await sessionEntry.save();
-        res.redirect("/");
+        startSession(req, res, { USER_ID: userId, NAME: name, EMAIL: email });
       }
     } catch (error) {
       console.error("Error in postSignup:", error);
@@ -97,12 +107,10 @@ const authController = {
   // GET /logout
   logout: async (req, res) => {
     try {
-      const sessionId = req.sessionID;
-      req.session.destroy(async (err) => {
+      req.session.destroy((err) => {
         if (err) {
           res.send("Error in logout");
         } else {
-          await Session.deleteOne({ sessionId });
           res.redirect("/");
         }
       });

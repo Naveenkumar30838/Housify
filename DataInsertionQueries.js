@@ -27,10 +27,11 @@ function generateDateRange() { // to Generate a Data Range using Faker
   }
 //  Connecting to the Database : 
 const connection = mysql.createConnection({
-    host: 'localhost', // Replace with your database host
-    user: 'root',      // Replace with your database username
-    password: process.env.SQLPASSWORD, // Replace with your database password
-    database: 'Housify'   // Replace with your database name
+    host: process.env.SQL_HOST || 'localhost',
+    port: Number(process.env.SQL_PORT) || 3306, // Replace with your database host
+    user: process.env.SQL_USER || 'root',      // Replace with your database username
+    password: process.env.SQL_PASSWORD || process.env.SQLPASSWORD, // Replace with your database password
+    database: process.env.SQL_DATABASE || 'Housify'   // Replace with your database name
 });
 
 const connectToDatabase = ()=>{
@@ -59,7 +60,7 @@ function generarateRandomUser(numberOfUsers) {
             USER_ID: faker.string.uuid(),  // Corrected to use faker.string.uuid() for generating UUIDs
             NAME: faker.person.fullName(),  // Correct method for generating full name
             EMAIL: email,  // Random email
-            PASSWORD: faker.internet.password(12),  // Random password
+            PASSWORD: "",  // Sample accounts have no login password
             PHONE: faker.phone.number('##########'),  // Correct method for generating 10-digit phone number
             INCOME: faker.finance.amount(20000, 100000, 30000 , 450000) //0000
         };
